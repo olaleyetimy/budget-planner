@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f6f3">
+  <title>Sunday — Budget planner</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #302e38;
+      --muted: #88838e;
+      --line: #ece8e7;
+      --paper: #fffefd;
+      --canvas: #f8f6f3;
+      --lavender: #e8e3f0;
+      --lavender-strong: #9d8bb8;
+      --rose: #f0e2e0;
+      --rose-strong: #bf8887;
+      --sage: #e3ebe4;
+      --sage-strong: #78917d;
+      --gold: #eee8d9;
+      --shadow: 0 16px 42px rgba(53, 43, 52, .055);
+      font-family: "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; }
+    .app-shell { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; z-index: 3; display: flex; width: 236px;
+      flex-direction: column; padding: 28px 18px 20px; border-right: 1px solid var(--line);
+      background: var(--paper);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 33px; }
+    .brand-mark {
+      display: grid; width: 37px; height: 37px; place-items: center; border-radius: 13px;
+      background: var(--lavender); color: #706184; font-family: Georgia, serif; font-size: 23px;
+    }
+    .brand-name { font-family: Georgia, serif; font-size: 22px; letter-spacing: -.7px; }
+    .brand-caption { margin-top: 2px; color: var(--muted); font-size: 10px; letter-spacing: 1.25px; text-transform: uppercase; }
+    .nav-label { padding: 0 11px 10px; color: #aaa4ae; font-size: 10px; font-weight: 700; letter-spacing: 1.25px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 5px; }
+    .nav-link {
+      display: flex; width: 100%; align-items: center; gap: 12px; padding: 11px 12px;
+      border: 0; border-radius: 10px; background: transparent; color: #797480; text-align: left; cursor: pointer;
+      transition: background .18s ease, color .18s ease;
+    }
+    .nav-link:hover { background: #f8f6f8; color: var(--ink); }
+    .nav-link.active { background: #f0ecf4; color: #685a7c; font-weight: 600; }
+    .nav-icon { width: 19px; text-align: center; font-size: 16px; }
+    .sidebar-spacer { flex: 1; }
+    .side-note { padding: 15px; border: 1px solid #eee9ed; border-radius: 13px; background: #fbf9fb; }
+    .side-note-title { margin-bottom: 7px; font-family: Georgia, serif; font-size: 15px; }
+    .side-note p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .sidebar-footer { padding: 15px 10px 0; color: #aaa4ae; font-size: 11px; }
+
+    .main { min-height: 100vh; margin-left: 236px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 2; display: flex; min-height: 78px; align-items: center;
+      justify-content: space-between; padding: 0 42px; border-bottom: 1px solid var(--line);
+      background: rgba(248, 246, 243, .93); backdrop-filter: blur(14px);
+    }
+    .topbar-title { font-family: Georgia, serif; font-size: 21px; }
+    .topbar-actions { display: flex; align-items: center; gap: 12px; }
+    .month-picker { border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; background: var(--paper); color: var(--ink); }
+    .currency-picker { max-width: 76px; border: 1px solid var(--line); border-radius: 9px; padding: 9px 7px; background: var(--paper); color: var(--ink); }
+    .cloud-button { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; background: var(--paper); color: #797480; cursor: pointer; font-size: 11px; }
+    .cloud-button.connected { border-color: #d8e5d9; background: #f4f8f4; color: #63806a; }
+    .cloud-button.needs-attention { border-color: #ecd7d5; background: #fcf6f5; color: #a15e60; }
+    .cloud-section { display: grid; gap: 12px; padding: 10px 21px 21px; }
+    .cloud-section[hidden], [hidden] { display: none !important; }
+    .cloud-help { margin: 0; border-radius: 9px; padding: 12px; background: #f7f4f8; color: #77717d; font-size: 11px; line-height: 1.6; }
+    .cloud-help ol { margin: 7px 0 0; padding-left: 18px; }
+    .cloud-help a { color: #665a77; }
+    .cloud-status-text { margin: 0; color: #817b86; font-size: 12px; line-height: 1.5; }
+    .cloud-user { border-radius: 9px; padding: 10px 12px; background: #f7f5f6; color: #69636e; font-size: 12px; }
+    .share-code { overflow-wrap: anywhere; border: 1px dashed #c9bbd5; border-radius: 9px; padding: 11px; background: #faf8fb; color: #655577; font-family: ui-monospace, monospace; font-size: 12px; }
+    .cloud-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cloud-error { min-height: 16px; color: #a45155; font-size: 11px; }
+    .cloud-note { color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .primary-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0;
+      border-radius: 9px; padding: 10px 15px; background: #665a77; color: white; font-weight: 600; cursor: pointer;
+      transition: background .18s ease, transform .18s ease;
+    }
+    .primary-button:hover { transform: translateY(-1px); background: #564a67; }
+    .quiet-button { border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; background: white; cursor: pointer; }
+    .content { width: min(1140px, 100%); margin: 0 auto; padding: 32px 42px 55px; }
+    .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 24px; }
+    .eyebrow { margin-bottom: 8px; color: var(--rose-strong); font-size: 10px; font-weight: 700; letter-spacing: 1.7px; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 7px; font-family: Georgia, serif; font-size: clamp(26px, 3vw, 34px); font-weight: 400; letter-spacing: -.8px; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+    .grid { display: grid; gap: 17px; }
+    .stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
+    .card { border: 1px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: var(--shadow); }
+    .stat-card { min-height: 139px; padding: 18px 19px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 19px; }
+    .stat-label { color: #817c86; font-size: 12px; }
+    .stat-icon { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 10px; font-size: 14px; }
+    .stat-icon.income { background: #f0eaf5; color: #79668e; }
+    .stat-icon.expenses { background: #f6e9e7; color: #ae7778; }
+    .stat-icon.savings { background: #e9f0e9; color: #69846e; }
+    .stat-icon.remaining { background: #f2eee3; color: #8b805e; }
+    .stat-value { margin-bottom: 6px; font-family: Georgia, serif; font-size: 25px; letter-spacing: -.5px; }
+    .stat-foot { color: #a09aa4; font-size: 11px; }
+    .dashboard-grid { grid-template-columns: minmax(0, 1.45fr) minmax(280px, .85fr); align-items: start; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 19px 20px 15px; }
+    .card-title { margin: 0; font-family: Georgia, serif; font-size: 18px; font-weight: 400; }
+    .card-subtitle { margin: 4px 0 0; color: var(--muted); font-size: 11px; }
+    .month-label { color: var(--muted); font-size: 11px; }
+    .calendar-wrap { padding: 0 18px 18px; }
+    .calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+    .weekday { padding: 6px 0; color: #a7a0aa; font-size: 10px; text-align: center; text-transform: uppercase; }
+    .calendar-day {
+      position: relative; display: flex; min-height: 58px; flex-direction: column; align-items: center;
+      justify-content: flex-start; gap: 5px; border: 1px solid #f0edef; border-radius: 8px;
+      padding: 7px 2px 4px; background: #fff; color: #706b76; font-size: 11px;
+    }
+    .calendar-day.empty { border-color: transparent; background: transparent; }
+    .calendar-day.today { border-color: #aa98bd; color: #655577; }
+    .calendar-day.has-spending { background: #faf7fb; }
+    .calendar-amount { max-width: 100%; overflow: hidden; color: #aa7e85; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+    .calendar-dot { width: 5px; height: 5px; border-radius: 50%; background: #b89fc7; }
+    .budget-list { padding: 0 20px 18px; }
+    .budget-row { margin-top: 17px; }
+    .budget-row-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+    .budget-row-name { color: #625d68; }
+    .budget-row-amount { color: #88828d; font-size: 11px; }
+    .progress { height: 6px; overflow: hidden; border-radius: 8px; background: #f1eef1; }
+    .progress-fill { height: 100%; border-radius: inherit; background: #b7a8c8; }
+    .progress-fill.over { background: #cf9291; }
+    .transactions-card { margin-top: 18px; }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th { padding: 10px 18px; color: #a09aa4; font-size: 10px; font-weight: 600; letter-spacing: .7px; text-align: left; text-transform: uppercase; }
+    td { padding: 12px 18px; border-top: 1px solid #f2eff0; color: #625d68; font-size: 12px; }
+    .transaction-name { color: var(--ink); font-weight: 600; }
+    .transaction-category { margin-top: 3px; color: #a09aa4; font-size: 10px; }
+    .type-pill { display: inline-block; border-radius: 20px; padding: 4px 8px; background: #f0ecf4; color: #766788; font-size: 10px; }
+    .amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .amount.negative { color: #ae7778; }
+    .amount.positive { color: #63806a; }
+    .delete-button { border: 0; background: none; color: #aaa3ac; cursor: pointer; font-size: 16px; }
+    .delete-button:hover { color: #b26f72; }
+    .empty-state { padding: 35px 20px; color: var(--muted); font-size: 13px; text-align: center; }
+    .section-page { display: none; }
+    .section-page.active { display: block; }
+    .budget-page-grid { grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr); align-items: start; }
+    .budget-table input {
+      width: 100px; border: 1px solid #eee9ed; border-radius: 7px; padding: 7px 8px;
+      background: #fff; color: var(--ink); text-align: right;
+    }
+    .budget-table input:focus, input:focus, select:focus, textarea:focus { outline: 2px solid #c8bbd5; outline-offset: 1px; }
+    .budget-category { display: flex; align-items: center; gap: 9px; }
+    .category-mark { width: 8px; height: 8px; border-radius: 50%; background: #b7a8c8; }
+    .category-mark.rose { background: #d4a09b; }
+    .category-mark.sage { background: #98ae9a; }
+    .category-mark.gold { background: #c7b889; }
+    .goals-layout { grid-template-columns: minmax(0, 1.2fr) minmax(270px, .8fr); align-items: start; }
+    .goal-list { padding: 0 20px 20px; }
+    .goal-item { padding: 15px 0; border-top: 1px solid #f1edef; }
+    .goal-item:first-child { border-top: 0; }
+    .goal-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .goal-name { margin-bottom: 5px; font-size: 13px; font-weight: 600; }
+    .goal-meta { color: var(--muted); font-size: 11px; }
+    .goal-progress { margin-top: 13px; }
+    .goal-progress-row { display: flex; justify-content: space-between; margin-bottom: 7px; color: #8a8490; font-size: 10px; }
+    .goal-checkbox { accent-color: #807092; }
+    .reflection-form { display: grid; gap: 15px; padding: 0 20px 20px; }
+    .field-label { display: grid; gap: 7px; color: #77717d; font-size: 11px; font-weight: 600; }
+    .field-label input, .field-label textarea, .field-label select {
+      width: 100%; border: 1px solid #eee9ed; border-radius: 8px; padding: 10px;
+      background: #fff; color: var(--ink); font-size: 12px;
+    }
+    .field-label textarea { min-height: 76px; resize: vertical; }
+    .rating-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .rating-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px; border-radius: 8px; background: #faf8fa; color: #77717d; font-size: 11px; }
+    .rating-item select { max-width: 60px; border: 1px solid #eee9ed; border-radius: 6px; padding: 5px; background: white; color: var(--ink); }
+    .year-table th, .year-table td { padding-right: 10px; padding-left: 10px; }
+    .year-table td:first-child { color: var(--ink); font-weight: 600; }
+    .notice { margin: 15px 20px 18px; border-radius: 9px; padding: 11px 12px; background: #f7f4f8; color: #81778c; font-size: 11px; line-height: 1.5; }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(39, 34, 42, .34); }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: min(460px, 100%); max-height: calc(100vh - 36px); overflow-y: auto; border: 1px solid var(--line); border-radius: 15px; background: var(--paper); box-shadow: 0 24px 80px #2c253533; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 20px 21px 12px; }
+    .modal-title { margin: 0; font-family: Georgia, serif; font-size: 21px; font-weight: 400; }
+    .close-modal { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 20px; }
+    .transaction-form { display: grid; gap: 14px; padding: 10px 21px 21px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-error { min-height: 16px; color: #a45155; font-size: 11px; }
+    .form-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 3px; }
+    .toast { position: fixed; right: 24px; bottom: 22px; z-index: 8; transform: translateY(12px); border-radius: 9px; padding: 11px 15px; background: #36313d; color: white; font-size: 12px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .mobile-menu { display: none; }
+
+    @media (max-width: 1050px) {
+      .sidebar { width: 204px; }
+      .main { margin-left: 204px; }
+      .content { padding-right: 26px; padding-left: 26px; }
+      .topbar { padding-right: 26px; padding-left: 26px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .sidebar { width: 62px; align-items: center; padding: 18px 8px; }
+      .brand { padding: 0 0 28px; }
+      .brand-copy, .nav-label, .nav-text, .side-note, .sidebar-footer { display: none; }
+      .brand-mark { width: 38px; height: 38px; }
+      .nav-list { width: 100%; }
+      .nav-link { justify-content: center; padding: 12px 8px; }
+      .nav-icon { font-size: 17px; }
+      .main { margin-left: 62px; }
+      .topbar { min-height: 68px; padding: 0 15px; }
+      .topbar-title { font-size: 18px; }
+      .topbar-actions { gap: 5px; }
+      .month-picker { width: 126px; min-width: 0; max-width: 126px; padding: 8px 5px; font-size: 11px; }
+      .currency-picker { width: 52px; min-width: 0; padding: 8px 3px; font-size: 11px; }
+      .cloud-button { padding: 6px; }
+      .cloud-button .cloud-label { display: none; }
+      .primary-button { padding: 8px 8px; font-size: 11px; }
+      .primary-button .button-label { display: none; }
+      .content { padding: 24px 14px 40px; }
+      .dashboard-grid, .budget-page-grid, .goals-layout { grid-template-columns: 1fr; }
+      .calendar-day { min-height: 49px; font-size: 10px; }
+      .calendar-amount { font-size: 8px; }
+      .page-heading { align-items: flex-start; }
+      .stats-grid { gap: 10px; }
+      .stat-card { min-height: 125px; padding: 14px; }
+      .stat-value { font-size: 21px; }
+      .card-head { padding-right: 15px; padding-left: 15px; }
+      th, td { padding-right: 12px; padding-left: 12px; }
+    }
+    @media (max-width: 410px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .stat-label { font-size: 10px; }
+      .stat-value { font-size: 18px; }
+      .stat-foot { font-size: 10px; }
+      .topbar-title { display: none; }
+      .topbar { justify-content: flex-end; padding-right: 8px; padding-left: 8px; }
+      .topbar-actions { gap: 3px; }
+      .month-picker { width: 112px; max-width: 112px; padding-right: 2px; padding-left: 2px; }
+      .currency-picker { width: 46px; padding-right: 2px; padding-left: 2px; }
+      .cloud-button { padding: 5px; }
+      .primary-button { padding: 7px 7px; }
+      .rating-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">s</div>
+        <div class="brand-copy"><div class="brand-name">sunday</div><div class="brand-caption">your money, gently</div></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list">
+        <button class="nav-link active" data-page="overview" aria-label="Overview"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-text">Overview</span></button>
+        <button class="nav-link" data-page="transactions" aria-label="Transactions"><span class="nav-icon" aria-hidden="true">↕</span><span class="nav-text">Transactions</span></button>
+        <button class="nav-link" data-page="budget" aria-label="Monthly budget"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-text">Monthly budget</span></button>
+        <button class="nav-link" data-page="goals" aria-label="Goals and reflection"><span class="nav-icon" aria-hidden="true">☆</span><span class="nav-text">Goals & reflection</span></button>
+        <button class="nav-link" data-page="yearly" aria-label="Yearly overview"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-text">Yearly overview</span></button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="side-note"><div class="side-note-title">A little reminder</div><p>Progress over perfection. Every small choice adds up.</p></div>
+      <div class="sidebar-footer">A calmer kind of money day.</div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">A softer way to plan</div>
+        <div class="topbar-actions">
+          <label class="sr-only" for="monthPicker" style="position:absolute;left:-9999px">Choose month</label>
+          <input class="month-picker" id="monthPicker" type="month" aria-label="Choose month">
+          <label class="sr-only" for="currencyPicker" style="position:absolute;left:-9999px">Currency</label>
+          <select class="currency-picker" id="currencyPicker" aria-label="Choose currency">
+            <option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option>
+            <option value="NGN">NGN</option><option value="CAD">CAD</option><option value="AUD">AUD</option>
+          </select>
+          <button class="cloud-button" id="cloudButton" aria-label="Account and sharing"><span aria-hidden="true">☁</span><span class="cloud-label" id="cloudButtonLabel">On this device</span></button>
+          <button class="primary-button" id="addTransactionButton"><span aria-hidden="true">＋</span><span class="button-label">Add entry</span></button>
+        </div>
+      </header>
+      <div class="content">
+        <section class="section-page active" id="page-overview">
+          <div class="page-heading">
+            <div><div class="eyebrow" id="overviewEyebrow">Your monthly snapshot</div><h1 id="greeting">Good morning</h1><p class="subtitle" id="overviewSubtitle">A little clarity goes a long way.</p></div>
+          </div>
+          <div class="grid stats-grid">
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Total income</span><span class="stat-icon income">↗</span></div><div class="stat-value" id="incomeStat">$0</div><div class="stat-foot">Money coming in this month</div></article>
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Total expenses</span><span class="stat-icon expenses">↘</span></div><div class="stat-value" id="expensesStat">$0</div><div class="stat-foot" id="expenseFoot">Across all spending categories</div></article>
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Saved this month</span><span class="stat-icon savings">♡</span></div><div class="stat-value" id="savingsStat">$0</div><div class="stat-foot">Put aside for your future</div></article>
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Left to plan</span><span class="stat-icon remaining">✧</span></div><div class="stat-value" id="remainingStat">$0</div><div class="stat-foot">Income minus expenses & saving</div></article>
+          </div>
+          <div class="grid dashboard-grid">
+            <article class="card">
+              <div class="card-head"><div><h2 class="card-title">Your spending calendar</h2><p class="card-subtitle">A gentle view of where the month went</p></div><span class="month-label" id="calendarMonth"></span></div>
+              <div class="calendar-wrap"><div class="calendar" id="calendar"></div></div>
+            </article>
+            <article class="card">
+              <div class="card-head"><div><h2 class="card-title">Budget check-in</h2><p class="card-subtitle">Planned compared with actual</p></div><button class="quiet-button" data-goto="budget">See all</button></div>
+              <div class="budget-list" id="overviewBudgets"></div>
+            </article>
+          </div>
+          <article class="card transactions-card">
+            <div class="card-head"><div><h2 class="card-title">Recent entries</h2><p class="card-subtitle">Your latest money moments</p></div><button class="quiet-button" data-goto="transactions">View all</button></div>
+            <div class="table-scroll"><table><thead><tr><th>Entry</th><th>Date</th><th>Type</th><th class="amount">Amount</th></tr></thead><tbody id="recentRows"></tbody></table></div>
+          </article>
+        </section>
+
+        <section class="section-page" id="page-transactions">
+          <div class="page-heading"><div><div class="eyebrow">Every little detail</div><h1>Transactions</h1><p class="subtitle">Keep track of the money moving through your month.</p></div><button class="primary-button" data-open-modal><span>＋</span><span class="button-label">Add entry</span></button></div>
+          <article class="card">
+            <div class="card-head"><div><h2 class="card-title">Your entries</h2><p class="card-subtitle" id="transactionCount">This month's income, expenses, and plans</p></div>
+              <select class="quiet-button" id="typeFilter" aria-label="Filter transactions"><option value="all">All entries</option><option value="income">Income</option><option value="expense">Expenses</option><option value="debt">Debt payments</option><option value="savings">Savings</option></select>
+            </div>
+            <div class="table-scroll"><table><thead><tr><th>Entry</th><th>Date</th><th>Type</th><th class="amount">Amount</th><th></th></tr></thead><tbody id="transactionRows"></tbody></table></div>
+            <div class="empty-state" id="transactionEmpty" hidden>No entries yet. Add one to start your monthly story.</div>
+          </article>
+        </section>
+
+        <section class="section-page" id="page-budget">
+          <div class="page-heading"><div><div class="eyebrow">Give every dollar a purpose</div><h1>Monthly budget</h1><p class="subtitle">Set your plan, then let the actuals tell the story.</p></div></div>
+          <div class="grid budget-page-grid">
+            <article class="card"><div class="card-head"><div><h2 class="card-title">Income & spending plan</h2><p class="card-subtitle">Edit your planned amounts anytime</p></div></div>
+              <div class="table-scroll"><table class="budget-table"><thead><tr><th>Category</th><th>Planned</th><th>Actual</th><th>Left</th></tr></thead><tbody id="budgetRows"></tbody></table></div>
+              <div class="notice">Actuals update automatically when you add income or expenses. Your budget plan is saved on this device.</div>
+            </article>
+            <article class="card"><div class="card-head"><div><h2 class="card-title">Monthly summary</h2><p class="card-subtitle">Your plan at a glance</p></div></div>
+              <div class="budget-list" id="budgetSummary"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section-page" id="page-goals">
+          <div class="page-heading"><div><div class="eyebrow">Make room for what matters</div><h1>Goals & reflection</h1><p class="subtitle">Small steps, thoughtful habits, and a moment to look back.</p></div><button class="primary-button" id="addGoalButton"><span>＋</span><span class="button-label">Add a goal</span></button></div>
+          <div class="grid goals-layout">
+            <article class="card"><div class="card-head"><div><h2 class="card-title">Financial goals</h2><p class="card-subtitle">The plan, the habits, and each next step</p></div></div><div class="goal-list" id="goalList"></div></article>
+            <article class="card"><div class="card-head"><div><h2 class="card-title">Monthly reflection</h2><p class="card-subtitle">A kind check-in with yourself</p></div></div>
+              <form class="reflection-form" id="reflectionForm">
+                <label class="field-label">My main goal this month<input name="mainGoal" placeholder="What matters most right now?"></label>
+                <label class="field-label">Things I did well<textarea name="wins" placeholder="Celebrate the small wins, too."></textarea></label>
+                <label class="field-label">Ways to improve<textarea name="improvements" placeholder="One gentle change for next month..."></textarea></label>
+                <div class="field-label">Life balance <div class="rating-grid" id="ratingGrid"></div></div>
+                <label class="field-label">Goals for next month<textarea name="nextGoals" placeholder="What would you like to make space for?"></textarea></label>
+                <button class="quiet-button" type="submit">Save reflection</button>
+              </form>
+            </article>
+          </div>
+        </section>
+
+        <section class="section-page" id="page-yearly">
+          <div class="page-heading"><div><div class="eyebrow">The bigger picture</div><h1>Yearly overview</h1><p class="subtitle">A full year of thoughtful choices, one month at a time.</p></div></div>
+          <article class="card"><div class="card-head"><div><h2 class="card-title" id="yearTitle">Your year</h2><p class="card-subtitle">Totals are calculated from the entries you add.</p></div></div>
+            <div class="table-scroll"><table class="year-table"><thead><tr><th>Month</th><th>Income</th><th>Expenses</th><th>Difference</th><th>Debt paid</th><th>Saved</th></tr></thead><tbody id="yearRows"></tbody><tfoot id="yearTotals"></tfoot></table></div>
+          </article>
+          <div class="grid stats-grid" style="margin-top:18px">
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Yearly income</span><span class="stat-icon income">↗</span></div><div class="stat-value" id="yearIncome">$0</div><div class="stat-foot">Across all 12 months</div></article>
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Yearly expenses</span><span class="stat-icon expenses">↘</span></div><div class="stat-value" id="yearExpenses">$0</div><div class="stat-foot">Everyday spending</div></article>
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Debt paid</span><span class="stat-icon remaining">◇</span></div><div class="stat-value" id="yearDebt">$0</div><div class="stat-foot">Progress on balances</div></article>
+            <article class="card stat-card"><div class="stat-top"><span class="stat-label">Saved & invested</span><span class="stat-icon savings">♡</span></div><div class="stat-value" id="yearSavings">$0</div><div class="stat-foot">A little at a time</div></article>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="transactionModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-head"><h2 class="modal-title" id="modalTitle">Add an entry</h2><button class="close-modal" id="closeModal" aria-label="Close">×</button></div>
+      <form class="transaction-form" id="transactionForm">
+        <label class="field-label">What was it for?<input name="description" required maxlength="70" placeholder="e.g. Weekly groceries"></label>
+        <div class="form-row">
+          <label class="field-label">Type<select name="type" id="entryType"><option value="expense">Expense</option><option value="income">Income</option><option value="debt">Debt payment</option><option value="savings">Savings</option></select></label>
+          <label class="field-label">Category<select name="category" id="entryCategory"></select></label>
+        </div>
+        <div class="form-row">
+          <label class="field-label">Amount<input name="amount" type="number" min="0.01" step="0.01" required placeholder="0.00"></label>
+          <label class="field-label">Date<input name="date" id="entryDate" type="date" required></label>
+        </div>
+        <div class="form-error" id="formError" role="alert"></div>
+        <div class="form-actions"><button type="button" class="quiet-button" id="cancelModal">Cancel</button><button class="primary-button" type="submit">Save entry</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="cloudModal" role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
+    <div class="modal">
+      <div class="modal-head"><h2 class="modal-title" id="cloudModalTitle">Account & sharing</h2><button class="close-modal" id="closeCloudModal" aria-label="Close">×</button></div>
+      <div class="cloud-section">
+        <p class="cloud-status-text" id="cloudStatusText">Your budget is saved on this device only.</p>
+        <div id="cloudSetup">
+          <div class="cloud-help">
+            To sync and invite someone, connect a Supabase project. Connecting does not upload your data; creating a shared budget uploads the current planner data for its members.
+            <ol>
+              <li>Create a project in <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer">Supabase</a>.</li>
+              <li>Run <a href="./supabase-setup.sql" download>supabase-setup.sql</a> in its SQL Editor.</li>
+              <li>Paste the project URL and its public anon or publishable key below.</li>
+              <li>Host this page on HTTPS and set that URL in Supabase Auth settings for email confirmation and other devices.</li>
+            </ol>
+          </div>
+          <label class="field-label">Supabase project URL<input id="supabaseUrl" type="url" placeholder="https://your-project.supabase.co" autocomplete="url"></label>
+          <label class="field-label">Supabase public key<input id="supabaseAnonKey" type="password" placeholder="Public anon or publishable key" autocomplete="off"></label>
+          <button class="primary-button" id="saveCloudConfig" type="button">Connect project</button>
+          <p class="cloud-note">Use only the public anon/publishable key, never a service-role key. Access to budget data is restricted by the SQL policies.</p>
+        </div>
+        <div id="authSection" hidden>
+          <div class="cloud-user" id="cloudUserEmail"></div>
+          <div id="signedOutControls">
+            <label class="field-label">Email<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+            <label class="field-label">Password<input id="authPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="At least 8 characters"></label>
+            <div class="cloud-actions"><button class="primary-button" id="signInButton" type="button">Sign in</button><button class="quiet-button" id="signUpButton" type="button">Create account</button></div>
+          </div>
+          <div class="cloud-actions"><button class="quiet-button" id="signOutButton" type="button" hidden>Sign out</button><button class="quiet-button" id="changeCloudProject" type="button">Change project</button></div>
+        </div>
+        <div id="budgetSetup" hidden>
+          <p class="cloud-status-text">Create a shared budget from this device, or join one with an invite code.</p>
+          <label class="field-label">Shared budget name<input id="sharedBudgetName" maxlength="80" value="Our budget" placeholder="e.g. Home budget"></label>
+          <button class="primary-button" id="createSharedBudget" type="button">Create shared budget</button>
+          <label class="field-label">Invite code<input id="sharedBudgetCode" maxlength="80" placeholder="Paste a code shared with you"></label>
+          <button class="quiet-button" id="joinSharedBudget" type="button">Join with invite code</button>
+        </div>
+        <div id="activeBudgetSection" hidden>
+          <div class="cloud-user"><strong id="activeBudgetName"></strong><div class="cloud-note" id="activeBudgetStatus"></div></div>
+          <div class="field-label">Invite code <div class="share-code" id="activeInviteCode"></div></div>
+          <div class="cloud-actions">
+            <button class="quiet-button" id="copyInviteCode" type="button">Copy invite code</button>
+            <button class="quiet-button" id="rotateInviteCode" type="button" hidden>New invite code</button>
+            <button class="quiet-button" id="reloadSharedBudget" type="button" hidden>Use shared version</button>
+            <button class="quiet-button" id="publishLocalBudget" type="button" hidden>Replace shared version</button>
+            <button class="quiet-button" id="signOutActiveButton" type="button">Sign out</button>
+          </div>
+          <p class="cloud-note">Anyone with this code can join and edit. Share it only with people you trust.</p>
+        </div>
+        <div class="cloud-error" id="cloudError" role="alert"></div>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script>
+    (() => {
+      const STORAGE_KEY = "sunday-budget-planner-v1";
+      const categories = {
+        expense: ["Housing", "Food & groceries", "Transport", "Utilities", "Health", "Personal", "Entertainment", "Other"],
+        income: ["Salary", "Freelance", "Interest", "Gift", "Other income"],
+        debt: ["Credit card", "Student loan", "Car loan", "Other debt"],
+        savings: ["Emergency fund", "Savings", "Investments", "Other savings"]
+      };
+      const colors = ["", "rose", "sage", "gold"];
+      const defaultBudgets = [
+        { name: "Housing", planned: 1200 }, { name: "Food & groceries", planned: 450 },
+        { name: "Transport", planned: 180 }, { name: "Utilities", planned: 160 },
+        { name: "Health", planned: 100 }, { name: "Personal", planned: 120 },
+        { name: "Entertainment", planned: 100 }, { name: "Other", planned: 100 }
+      ];
+      const lifeAreas = ["Finances", "Family", "Career", "Health", "Spirituality", "Romance", "Social life", "Personal growth"];
+      const now = new Date();
+      const monthPicker = document.getElementById("monthPicker");
+      const currencyPicker = document.getElementById("currencyPicker");
+      const monthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      let state = loadState();
+      const CLOUD_CONFIG_KEY = "sunday-budget-cloud-config-v1";
+      const ACTIVE_BUDGET_KEY = "sunday-budget-active-cloud-budget-v1";
+      const SYNC_BASELINE_PREFIX = "sunday-budget-cloud-baseline-v1:";
+      let cloudConfig = loadCloudConfig();
+      let cloudClient = null;
+      let cloudUser = null;
+      let activeCloudBudget = null;
+      let cloudRevision = 0;
+      let lastSyncedState = null;
+      let conflictRemoteState = null;
+      let conflictRemoteRevision = 0;
+      let hasCloudConflict = false;
+      let applyingRemoteState = false;
+      let cloudSaveTimer = null;
+      let cloudPollTimer = null;
+      let cloudSyncing = false;
+      let currentPage = "overview";
+      let toastTimer;
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.transactions) && Array.isArray(parsed.budgets) && Array.isArray(parsed.goals)) {
+              return { transactions: parsed.transactions, budgets: parsed.budgets, goals: parsed.goals, reflections: parsed.reflections || {}, currency: parsed.currency || "USD" };
+            }
+          }
+        } catch (error) {
+          console.error("Could not load saved budget data.", error);
+        }
+        return {
+          transactions: [], budgets: defaultBudgets.map(item => ({ ...item })),
+          goals: [{ id: makeId(), name: "Build an emergency fund", target: 3000, saved: 0, due: "", done: false }],
+          reflections: {}, currency: "USD"
+        };
+      }
+      function makeId() {
+        return typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+      }
+      function makeInviteCode() {
+        if (typeof crypto === "undefined" || typeof crypto.getRandomValues !== "function") {
+          throw new Error("A secure random generator is unavailable in this browser.");
+        }
+        if (crypto.randomUUID) return crypto.randomUUID();
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+      }
+      function loadCloudConfig() {
+        try {
+          const saved = localStorage.getItem(CLOUD_CONFIG_KEY);
+          if (!saved) return null;
+          const parsed = JSON.parse(saved);
+          return parsed && typeof parsed.url === "string" && typeof parsed.anonKey === "string" ? parsed : null;
+        } catch (error) {
+          console.error("Could not load cloud configuration.", error);
+          return null;
+        }
+      }
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (error) {
+          console.error("Could not save budget data.", error);
+          showToast("Couldn't save changes. Check your browser storage.");
+          return false;
+        }
+        if (activeCloudBudget && !applyingRemoteState && !hasCloudConflict) scheduleCloudSave();
+        return true;
+      }
+      function formatMoney(value, compact) {
+        const amount = Number(value) || 0;
+        return new Intl.NumberFormat(undefined, {
+          style: "currency", currency: state.currency, maximumFractionDigits: compact && Math.abs(amount) >= 10000 ? 0 : 2,
+          notation: compact && Math.abs(amount) >= 10000 ? "compact" : "standard"
+        }).format(amount);
+      }
+      function formatDate(dateString, options) {
+        const date = new Date(`${dateString}T12:00:00`);
+        if (Number.isNaN(date.getTime())) return dateString;
+        return new Intl.DateTimeFormat(undefined, options || { month: "short", day: "numeric" }).format(date);
+      }
+      function selectedMonth() { return monthPicker.value || monthKey(now); }
+      function monthTransactions(month) { return state.transactions.filter(item => item.date && item.date.slice(0, 7) === month); }
+      function total(items, type) { return items.filter(item => item.type === type).reduce((sum, item) => sum + Number(item.amount || 0), 0); }
+      function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+      }
+      function showToast(message) {
+        const toast = document.getElementById("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2700);
+      }
+      function setCloudError(message) {
+        document.getElementById("cloudError").textContent = message || "";
+      }
+      function serializeState(value) {
+        if (Array.isArray(value)) return `[${value.map(serializeState).join(",")}]`;
+        if (value && typeof value === "object") {
+          return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${serializeState(value[key])}`).join(",")}}`;
+        }
+        return JSON.stringify(value);
+      }
+      function validCloudState(value) {
+        const supportedTypes = ["income", "expense", "debt", "savings"];
+        const supportedCurrencies = ["USD", "EUR", "GBP", "NGN", "CAD", "AUD"];
+        return value && Array.isArray(value.transactions) && Array.isArray(value.budgets)
+          && Array.isArray(value.goals) && value.reflections && typeof value.reflections === "object"
+          && !Array.isArray(value.reflections) && supportedCurrencies.includes(value.currency || "USD")
+          && value.transactions.every(item => item && typeof item.id === "string"
+            && typeof item.description === "string" && typeof item.category === "string"
+            && supportedTypes.includes(item.type) && Number.isFinite(Number(item.amount))
+            && Number(item.amount) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(item.date))
+          && value.budgets.every(item => item && typeof item.name === "string"
+            && Number.isFinite(Number(item.planned)) && Number(item.planned) >= 0)
+          && value.goals.every(item => item && typeof item.id === "string"
+            && typeof item.name === "string" && Number.isFinite(Number(item.target))
+            && Number(item.target) > 0 && Number.isFinite(Number(item.saved))
+            && Number(item.saved) >= 0 && typeof item.done === "boolean");
+      }
+      function hasLocalData() {
+        return state.transactions.length > 0 || Object.keys(state.reflections).length > 0
+          || state.currency !== "USD"
+          || state.budgets.some((budget, index) => budget.name !== defaultBudgets[index]?.name || Number(budget.planned) !== defaultBudgets[index]?.planned)
+          || state.budgets.length !== defaultBudgets.length
+          || state.goals.length > 1
+          || state.goals.some(goal => goal.name !== "Build an emergency fund" || Number(goal.target) !== 3000 || Number(goal.saved) !== 0 || goal.done);
+      }
+      function showCloudModal() {
+        setCloudError("");
+        document.getElementById("cloudModal").classList.add("open");
+        updateCloudUI();
+      }
+      function closeCloudModal() {
+        document.getElementById("cloudModal").classList.remove("open");
+      }
+      function updateCloudUI() {
+        const setup = document.getElementById("cloudSetup");
+        const auth = document.getElementById("authSection");
+        const budgetSetup = document.getElementById("budgetSetup");
+        const active = document.getElementById("activeBudgetSection");
+        const connected = Boolean(cloudClient && cloudUser);
+        setup.hidden = Boolean(cloudClient);
+        auth.hidden = !cloudClient;
+        budgetSetup.hidden = !connected || Boolean(activeCloudBudget);
+        active.hidden = !connected || !activeCloudBudget;
+        document.getElementById("signedOutControls").hidden = Boolean(cloudUser);
+        document.getElementById("signOutButton").hidden = !cloudUser || Boolean(activeCloudBudget);
+        document.getElementById("signOutActiveButton").hidden = !cloudUser || !activeCloudBudget;
+        document.getElementById("changeCloudProject").hidden = !cloudClient;
+        document.getElementById("rotateInviteCode").hidden = !activeCloudBudget || activeCloudBudget.role !== "owner";
+        document.getElementById("cloudUserEmail").hidden = !cloudUser;
+        document.getElementById("cloudUserEmail").textContent = cloudUser ? `Signed in as ${cloudUser.email || "your account"}` : "";
+        document.getElementById("activeBudgetName").textContent = activeCloudBudget ? activeCloudBudget.name : "";
+        document.getElementById("activeInviteCode").textContent = activeCloudBudget ? activeCloudBudget.inviteCode : "";
+        document.getElementById("reloadSharedBudget").hidden = !hasCloudConflict;
+        document.getElementById("publishLocalBudget").hidden = !hasCloudConflict;
+        document.getElementById("activeBudgetStatus").textContent = hasCloudConflict
+          ? "Another device has newer changes. Choose which version to keep."
+          : cloudSyncing ? "Syncing your changes…" : "Synced across your devices.";
+
+        const button = document.getElementById("cloudButton");
+        const label = document.getElementById("cloudButtonLabel");
+        button.classList.toggle("connected", Boolean(activeCloudBudget && !hasCloudConflict));
+        const hasSyncError = Boolean(document.getElementById("cloudError").textContent);
+        button.classList.toggle("needs-attention", hasCloudConflict || hasSyncError);
+        label.textContent = hasCloudConflict ? "Resolve sync" : hasSyncError && activeCloudBudget ? "Sync issue" : activeCloudBudget ? "Shared" : cloudUser ? "Cloud ready" : cloudClient ? "Sign in" : "On this device";
+        document.getElementById("cloudStatusText").textContent = hasCloudConflict
+          ? "Your device and the shared budget both changed. Your local data is safe; choose a version before continuing."
+          : hasSyncError && activeCloudBudget ? "Cloud sync needs attention. Your local changes remain saved on this device."
+          : activeCloudBudget ? "Your budget is connected to your account and shared with invited members."
+          : cloudUser ? "You’re signed in. Create a shared budget or join with an invite code."
+          : cloudClient ? "Sign in or create an account to set up sharing."
+          : "Your budget is saved on this device only.";
+      }
+      function storeCloudBaseline(payload, budgetId) {
+        const serialized = serializeState(payload);
+        lastSyncedState = serialized;
+        try {
+          localStorage.setItem(`${SYNC_BASELINE_PREFIX}${budgetId}`, serialized);
+        } catch (error) {
+          console.error("Could not save cloud sync baseline.", error);
+        }
+      }
+      function applyCloudState(payload, revision, budgetId) {
+        if (!validCloudState(payload)) {
+          setCloudError("The shared budget data is invalid. Your local data was left unchanged.");
+          return false;
+        }
+        applyingRemoteState = true;
+        state = {
+          transactions: payload.transactions,
+          budgets: payload.budgets,
+          goals: payload.goals,
+          reflections: payload.reflections || {},
+          currency: payload.currency || "USD"
+        };
+        const saved = saveState();
+        applyingRemoteState = false;
+        if (!saved) return false;
+        cloudRevision = revision;
+        storeCloudBaseline(state, budgetId);
+        hasCloudConflict = false;
+        conflictRemoteState = null;
+        conflictRemoteRevision = 0;
+        setCloudError("");
+        render();
+        updateCloudUI();
+        return true;
+      }
+      async function fetchCloudBudget(budgetId) {
+        const { data: budget, error: budgetError } = await cloudClient
+          .from("shared_budgets").select("id,name,invite_code,owner_id").eq("id", budgetId).single();
+        if (budgetError) throw budgetError;
+        const { data, error } = await cloudClient
+          .from("shared_budget_data").select("payload,revision").eq("budget_id", budgetId).single();
+        if (error) throw error;
+        return {
+          budget: { ...budget, role: budget.owner_id === cloudUser.id ? "owner" : "editor" },
+          payload: data.payload,
+          revision: Number(data.revision)
+        };
+      }
+      function markCloudConflict(payload, revision) {
+        conflictRemoteState = payload;
+        conflictRemoteRevision = revision;
+        hasCloudConflict = true;
+        updateCloudUI();
+        showToast("Shared budget changed elsewhere. Choose a version to keep.");
+      }
+      async function restoreCloudSession() {
+        if (!cloudClient || !cloudUser) return;
+        try {
+          const { data: memberships, error } = await cloudClient
+            .from("shared_budget_members").select("budget_id");
+          if (error) throw error;
+          if (!memberships || memberships.length === 0) {
+            activeCloudBudget = null;
+            updateCloudUI();
+            return;
+          }
+          const savedBudgetId = localStorage.getItem(ACTIVE_BUDGET_KEY);
+          const membership = memberships.find(item => item.budget_id === savedBudgetId) || memberships[0];
+          const remote = await fetchCloudBudget(membership.budget_id);
+          activeCloudBudget = remote.budget;
+          localStorage.setItem(ACTIVE_BUDGET_KEY, remote.budget.id);
+          const remoteString = serializeState(remote.payload);
+          const baseline = localStorage.getItem(`${SYNC_BASELINE_PREFIX}${remote.budget.id}`);
+          const localString = serializeState(state);
+          const localChanged = baseline !== null && localString !== baseline;
+          const remoteChanged = baseline !== null && remoteString !== baseline;
+
+          if (localChanged && remoteChanged) {
+            cloudRevision = remote.revision;
+            markCloudConflict(remote.payload, remote.revision);
+          } else if (localChanged) {
+            cloudRevision = remote.revision;
+            lastSyncedState = remoteString;
+            scheduleCloudSave();
+          } else if (baseline === null && hasLocalData()) {
+            cloudRevision = remote.revision;
+            markCloudConflict(remote.payload, remote.revision);
+          } else {
+            applyCloudState(remote.payload, remote.revision, remote.budget.id);
+          }
+          startCloudPolling();
+          updateCloudUI();
+        } catch (error) {
+          console.error("Could not restore the shared budget.", error);
+          setCloudError(error.message || "Could not load the shared budget. Check your connection and SQL setup.");
+          updateCloudUI();
+        }
+      }
+      async function activateCloudUser(user) {
+        cloudUser = user;
+        setCloudError("");
+        updateCloudUI();
+        await restoreCloudSession();
+      }
+      function initializeCloudClient() {
+        if (!cloudConfig) {
+          updateCloudUI();
+          return;
+        }
+        if (!window.supabase || typeof window.supabase.createClient !== "function") {
+          setCloudError("The Supabase library did not load. Check your internet connection and reload this page.");
+          updateCloudUI();
+          return;
+        }
+        cloudClient = window.supabase.createClient(cloudConfig.url, cloudConfig.anonKey);
+        updateCloudUI();
+        cloudClient.auth.getSession().then(({ data, error }) => {
+          if (error) throw error;
+          if (data.session) activateCloudUser(data.session.user);
+          else updateCloudUI();
+        }).catch(error => {
+          console.error("Could not restore cloud sign-in.", error);
+          setCloudError(error.message || "Could not restore sign-in.");
+        });
+      }
+      function scheduleCloudSave() {
+        if (!activeCloudBudget || hasCloudConflict || applyingRemoteState) return;
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(syncCloudState, 600);
+        updateCloudUI();
+      }
+      async function syncCloudState() {
+        if (!cloudClient || !activeCloudBudget || hasCloudConflict || cloudSyncing) return;
+        const payload = JSON.parse(JSON.stringify(state));
+        const serialized = serializeState(payload);
+        if (serialized === lastSyncedState) return;
+        cloudSyncing = true;
+        updateCloudUI();
+        try {
+          const { data, error } = await cloudClient.rpc("save_shared_budget_state", {
+            p_budget_id: activeCloudBudget.id,
+            p_payload: payload,
+            p_expected_revision: cloudRevision
+          });
+          if (error) throw error;
+          cloudRevision = Number(data);
+          storeCloudBaseline(payload, activeCloudBudget.id);
+          setCloudError("");
+        } catch (error) {
+          console.error("Could not sync the shared budget.", error);
+          if (error.code === "40001") {
+            try {
+              const remote = await fetchCloudBudget(activeCloudBudget.id);
+              cloudRevision = remote.revision;
+              markCloudConflict(remote.payload, remote.revision);
+            } catch (fetchError) {
+              setCloudError(fetchError.message || "A sync conflict occurred, but the latest version could not be loaded.");
+            }
+          } else {
+            setCloudError(error.message || "Could not sync. Your changes are still saved on this device.");
+            showToast("Cloud sync failed; your local changes are safe.");
+          }
+        } finally {
+          cloudSyncing = false;
+          updateCloudUI();
+          if (!hasCloudConflict && serializeState(state) !== lastSyncedState) scheduleCloudSave();
+        }
+      }
+      async function pollCloudBudget() {
+        if (!cloudClient || !activeCloudBudget || hasCloudConflict || cloudSyncing) return;
+        try {
+          const remote = await fetchCloudBudget(activeCloudBudget.id);
+          setCloudError("");
+          activeCloudBudget.inviteCode = remote.budget.invite_code;
+          updateCloudUI();
+          if (remote.revision <= cloudRevision) return;
+          const focused = document.activeElement;
+          if (focused && (focused.closest("#reflectionForm") || focused.closest("[data-budget]"))) return;
+          if (serializeState(state) !== lastSyncedState) {
+            markCloudConflict(remote.payload, remote.revision);
+            return;
+          }
+          applyCloudState(remote.payload, remote.revision, activeCloudBudget.id);
+        } catch (error) {
+          console.error("Could not check for shared budget updates.", error);
+          setCloudError(error.message || "Could not check for updates.");
+          updateCloudUI();
+        }
+      }
+      function startCloudPolling() {
+        clearInterval(cloudPollTimer);
+        cloudPollTimer = setInterval(pollCloudBudget, 10000);
+      }
+      function combineBudgetStates(local, remote) {
+        const transactions = new Map(remote.transactions.map(item => [item.id, item]));
+        local.transactions.forEach(item => { if (!transactions.has(item.id)) transactions.set(item.id, item); });
+        const budgets = new Map(remote.budgets.map(item => [item.name, item]));
+        local.budgets.forEach(item => { if (!budgets.has(item.name)) budgets.set(item.name, item); });
+        const goals = new Map(remote.goals.map(item => [item.id, item]));
+        local.goals.forEach(item => {
+          const untouchedStarterGoal = item.name === "Build an emergency fund" && Number(item.target) === 3000
+            && Number(item.saved) === 0 && !item.done && !item.due;
+          if (!untouchedStarterGoal && !goals.has(item.id)) goals.set(item.id, item);
+        });
+        return {
+          transactions: [...transactions.values()],
+          budgets: [...budgets.values()],
+          goals: [...goals.values()],
+          reflections: { ...local.reflections, ...remote.reflections },
+          currency: remote.currency || local.currency || "USD"
+        };
+      }
+      function saveConflictBackup() {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "sunday-budget-local-backup.json";
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          return true;
+        } catch (error) {
+          console.error("Could not create a local backup.", error);
+          setCloudError("Could not create a backup. Your local version was left unchanged.");
+          return false;
+        }
+      }
+      async function useSharedVersion() {
+        if (!activeCloudBudget || !conflictRemoteState) return;
+        if (!window.confirm("Replace this device's planner with the shared version? A JSON backup of the local version will be downloaded first.")) return;
+        if (!saveConflictBackup()) return;
+        applyCloudState(conflictRemoteState, conflictRemoteRevision, activeCloudBudget.id);
+        showToast("Loaded the latest shared budget.");
+      }
+      async function replaceSharedVersion() {
+        if (!activeCloudBudget || !conflictRemoteState) return;
+        if (!window.confirm("Replace the shared budget for everyone with this device's version?")) return;
+        cloudRevision = conflictRemoteRevision;
+        hasCloudConflict = false;
+        await syncCloudState();
+        if (!hasCloudConflict && serializeState(state) === lastSyncedState) {
+          showToast("Shared budget updated from this device.");
+        }
+      }
+      async function connectAccount(mode) {
+        if (!cloudClient) return;
+        const email = document.getElementById("authEmail").value.trim();
+        const password = document.getElementById("authPassword").value;
+        if (!email || password.length < 8) {
+          setCloudError("Enter a valid email and a password of at least 8 characters.");
+          return;
+        }
+        setCloudError("");
+        const result = mode === "signup"
+          ? await cloudClient.auth.signUp({ email, password })
+          : await cloudClient.auth.signInWithPassword({ email, password });
+        if (result.error) {
+          setCloudError(result.error.message);
+          return;
+        }
+        if (!result.data.session) {
+          setCloudError("Check your email to confirm your account, then sign in.");
+          return;
+        }
+        await activateCloudUser(result.data.session.user);
+      }
+      async function createSharedBudget() {
+        const name = document.getElementById("sharedBudgetName").value.trim();
+        if (!name) { setCloudError("Give your shared budget a name."); return; }
+        const inviteCode = makeInviteCode();
+        const payload = JSON.parse(JSON.stringify(state));
+        setCloudError("");
+        const { data, error } = await cloudClient.rpc("create_shared_budget", {
+          p_name: name,
+          p_payload: payload,
+          p_invite_code: inviteCode
+        });
+        if (error) { setCloudError(error.message); return; }
+        const result = Array.isArray(data) ? data[0] : data;
+        if (!result || !result.budget_id) { setCloudError("The shared budget was created, but its details could not be read."); return; }
+        activeCloudBudget = { id: result.budget_id, name, inviteCode: result.invite_code, role: "owner" };
+        cloudRevision = 1;
+        localStorage.setItem(ACTIVE_BUDGET_KEY, activeCloudBudget.id);
+        storeCloudBaseline(payload, activeCloudBudget.id);
+        hasCloudConflict = false;
+        startCloudPolling();
+        updateCloudUI();
+        if (serializeState(state) !== lastSyncedState) scheduleCloudSave();
+        showToast("Shared budget created. Send the invite code to your collaborator.");
+      }
+      async function joinSharedBudget() {
+        const inviteCode = document.getElementById("sharedBudgetCode").value.trim();
+        if (!inviteCode) { setCloudError("Paste the invite code first."); return; }
+        if (hasLocalData() && !window.confirm("Joining adds this device's entries and goals to the shared budget. Existing shared plan values and same-month reflections take precedence; other local reflections are added. Continue?")) return;
+        setCloudError("");
+        const { data: budgetId, error } = await cloudClient.rpc("join_shared_budget", { p_invite_code: inviteCode });
+        if (error) { setCloudError(error.message); return; }
+        try {
+          const remote = await fetchCloudBudget(budgetId);
+          const joinedState = hasLocalData() ? combineBudgetStates(state, remote.payload) : remote.payload;
+          activeCloudBudget = remote.budget;
+          localStorage.setItem(ACTIVE_BUDGET_KEY, remote.budget.id);
+          cloudRevision = remote.revision;
+          conflictRemoteState = null;
+          conflictRemoteRevision = 0;
+          hasCloudConflict = false;
+          if (!applyCloudState(remote.payload, remote.revision, remote.budget.id)) return;
+          if (serializeState(joinedState) !== serializeState(remote.payload)) {
+            state = joinedState;
+            saveState();
+            render();
+          }
+          async function rotateInviteCode() {
+            if (!activeCloudBudget || activeCloudBudget.role !== "owner") return;
+            if (!window.confirm("The current code will stop working for new people. Existing members will keep access. Continue?")) return;
+            const inviteCode = makeInviteCode();
+            const { data, error } = await cloudClient.rpc("rotate_shared_budget_invite", {
+              p_budget_id: activeCloudBudget.id,
+              p_invite_code: inviteCode
+            });
+            if (error) throw error;
+            activeCloudBudget.inviteCode = data;
+            updateCloudUI();
+            showToast("Invite code changed.");
+          }
+          startCloudPolling();
+          updateCloudUI();
+          showToast("You joined the shared budget.");
+        } catch (error) {
+          console.error("Could not load the budget after joining.", error);
+          setCloudError(error.message || "You joined, but the shared budget could not be loaded. Try again.");
+        }
+      }
+      function monthName(key, options) {
+        const [year, month] = key.split("-").map(Number);
+        return new Intl.DateTimeFormat(undefined, options || { month: "long", year: "numeric" }).format(new Date(year, month - 1, 1));
+      }
+      function render() {
+        const month = selectedMonth();
+        const entries = monthTransactions(month);
+        const income = total(entries, "income");
+        const expenses = total(entries, "expense");
+        const saved = total(entries, "savings");
+        const spending = expenses + total(entries, "debt");
+        const remainder = income - expenses - total(entries, "debt") - saved;
+        document.getElementById("overviewEyebrow").textContent = monthName(month);
+        document.getElementById("greeting").textContent = `${now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening"}`;
+        document.getElementById("overviewSubtitle").textContent = entries.length ? "Here’s how your money is moving this month." : "A little clarity goes a long way. Add your first entry to get started.";
+        document.getElementById("incomeStat").textContent = formatMoney(income, true);
+        document.getElementById("expensesStat").textContent = formatMoney(spending, true);
+        document.getElementById("savingsStat").textContent = formatMoney(saved, true);
+        document.getElementById("remainingStat").textContent = formatMoney(remainder, true);
+        document.getElementById("expenseFoot").textContent = `${formatMoney(expenses, true)} spending · ${formatMoney(total(entries, "debt"), true)} debt payments`;
+        renderCalendar(month, entries);
+        renderOverviewBudgets(entries);
+        renderRecent(entries);
+        renderTransactions();
+        renderBudget(entries);
+        renderGoals();
+        renderReflection();
+        renderYear();
+      }
+      function renderCalendar(month, entries) {
+        const [year, monthNumber] = month.split("-").map(Number);
+        document.getElementById("calendarMonth").textContent = monthName(month, { month: "short", year: "numeric" });
+        const grid = document.getElementById("calendar");
+        const firstDay = new Date(year, monthNumber - 1, 1).getDay();
+        const days = new Date(year, monthNumber, 0).getDate();
+        const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        const amounts = {};
+        entries.filter(item => item.type === "expense" || item.type === "debt").forEach(item => {
+          const day = Number(item.date.slice(8, 10));
+          amounts[day] = (amounts[day] || 0) + Number(item.amount);
+        });
+        let html = weekdayNames.map(day => `<div class="weekday">${day}</div>`).join("");
+        for (let i = 0; i < firstDay; i++) html += '<div class="calendar-day empty" aria-hidden="true"></div>';
+        for (let day = 1; day <= days; day++) {
+          const isToday = month === monthKey(now) && day === now.getDate();
+          const amount = amounts[day] || 0;
+          html += `<div class="calendar-day${isToday ? " today" : ""}${amount ? " has-spending" : ""}"${amount ? ` title="${escapeHTML(formatMoney(amount))} spent"` : ""}><span>${day}</span>${amount ? `<span class="calendar-amount">${escapeHTML(formatMoney(amount, true))}</span>` : ""}</div>`;
+        }
+        grid.innerHTML = html;
+      }
+      function budgetActual(name, entries) {
+        return entries.filter(item => item.category === name && item.type === "expense").reduce((sum, item) => sum + Number(item.amount), 0);
+      }
+      function renderOverviewBudgets(entries) {
+        const target = document.getElementById("overviewBudgets");
+        const budgets = state.budgets.slice(0, 5);
+        target.innerHTML = budgets.map((budget, index) => {
+          const actual = budgetActual(budget.name, entries);
+          const percent = budget.planned > 0 ? Math.min(100, Math.round(actual / budget.planned * 100)) : (actual ? 100 : 0);
+          return `<div class="budget-row"><div class="budget-row-top"><span class="budget-row-name">${escapeHTML(budget.name)}</span><span class="budget-row-amount">${escapeHTML(formatMoney(actual, true))} / ${escapeHTML(formatMoney(budget.planned, true))}</span></div><div class="progress"><div class="progress-fill${actual > budget.planned ? " over" : ""}" style="width:${percent}%;background:${actual <= budget.planned ? ["#b5a5c5", "#d0a09c", "#91aa96", "#c8bb8f", "#b8a6bf"][index % 5] : ""}"></div></div></div>`;
+        }).join("") || '<div class="empty-state">Add a budget category to begin.</div>';
+      }
+      function typeLabel(type) { return ({ income: "Income", expense: "Expense", debt: "Debt", savings: "Savings" })[type] || type; }
+      function amountClass(type) { return type === "income" ? "positive" : "negative"; }
+      function transactionRow(item, deletable) {
+        return `<tr><td><div class="transaction-name">${escapeHTML(item.description)}</div><div class="transaction-category">${escapeHTML(item.category)}</div></td><td>${escapeHTML(formatDate(item.date))}</td><td><span class="type-pill">${typeLabel(item.type)}</span></td><td class="amount ${amountClass(item.type)}">${item.type === "income" ? "+" : "−"}${escapeHTML(formatMoney(item.amount))}</td>${deletable ? `<td class="amount"><button class="delete-button" data-delete="${escapeHTML(item.id)}" aria-label="Delete ${escapeHTML(item.description)}">×</button></td>` : ""}</tr>`;
+      }
+      function renderRecent(entries) {
+        const target = document.getElementById("recentRows");
+        const recent = [...entries].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
+        target.innerHTML = recent.map(item => transactionRow(item, false)).join("") || '<tr><td colspan="4" class="empty-state">Your entries will show up here.</td></tr>';
+      }
+      function renderTransactions() {
+        const filter = document.getElementById("typeFilter").value;
+        let entries = monthTransactions(selectedMonth()).sort((a, b) => b.date.localeCompare(a.date));
+        if (filter !== "all") entries = entries.filter(item => item.type === filter);
+        document.getElementById("transactionCount").textContent = `${entries.length} ${entries.length === 1 ? "entry" : "entries"} in ${monthName(selectedMonth())}`;
+        document.getElementById("transactionRows").innerHTML = entries.map(item => transactionRow(item, true)).join("");
+        document.getElementById("transactionEmpty").hidden = entries.length > 0;
+      }
+      function renderBudget(entries) {
+        const rows = state.budgets.map((budget, index) => {
+          const actual = budgetActual(budget.name, entries);
+          const left = Number(budget.planned) - actual;
+          return `<tr><td><span class="budget-category"><span class="category-mark ${colors[index % colors.length]}"></span>${escapeHTML(budget.name)}</span></td><td><label style="position:absolute;left:-9999px" for="budget-${escapeHTML(String(index))}">Planned ${escapeHTML(budget.name)}</label><input id="budget-${escapeHTML(String(index))}" data-budget="${escapeHTML(String(index))}" type="number" min="0" step="0.01" value="${Number(budget.planned) || 0}"></td><td class="amount">${escapeHTML(formatMoney(actual))}</td><td class="amount ${left < 0 ? "negative" : ""}">${escapeHTML(formatMoney(left))}</td></tr>`;
+        }).join("");
+        document.getElementById("budgetRows").innerHTML = rows;
+        const income = total(entries, "income");
+        const expense = total(entries, "expense");
+        const debt = total(entries, "debt");
+        const savings = total(entries, "savings");
+        document.getElementById("budgetSummary").innerHTML = [
+          ["Income", income], ["Planned spending", state.budgets.reduce((sum, item) => sum + Number(item.planned || 0), 0)],
+          ["Actual spending", expense], ["Debt payments", debt], ["Savings & investments", savings],
+          ["Left to plan", income - expense - debt - savings]
+        ].map(([label, value]) => `<div class="budget-row"><div class="budget-row-top"><span class="budget-row-name">${label}</span><strong>${escapeHTML(formatMoney(value))}</strong></div></div>`).join("");
+      }
+      function renderGoals() {
+        const target = document.getElementById("goalList");
+        target.innerHTML = state.goals.map(goal => {
+          const percent = goal.target > 0 ? Math.min(100, Math.round(goal.saved / goal.target * 100)) : 0;
+          return `<div class="goal-item"><div class="goal-top"><div><div class="goal-name">${escapeHTML(goal.name)}</div><div class="goal-meta">${goal.due ? `Target date: ${escapeHTML(formatDate(goal.due, { month: "short", year: "numeric" }))}` : "One step at a time"}</div></div><label title="Mark goal complete"><input class="goal-checkbox" type="checkbox" data-goal-done="${escapeHTML(goal.id)}"${goal.done ? " checked" : ""}></label></div><div class="goal-progress"><div class="goal-progress-row"><span>${escapeHTML(formatMoney(goal.saved))} saved</span><span>${escapeHTML(formatMoney(goal.target))} goal</span></div><div class="progress"><div class="progress-fill" style="width:${percent}%"></div></div></div></div>`;
+        }).join("") || '<div class="empty-state">No goals yet. Add one that matters to you.</div>';
+      }
+      function reflectionKey() { return selectedMonth(); }
+      function renderReflection() {
+        const form = document.getElementById("reflectionForm");
+        const reflection = state.reflections[reflectionKey()] || {};
+        ["mainGoal", "wins", "improvements", "nextGoals"].forEach(name => { form.elements[name].value = reflection[name] || ""; });
+        const target = document.getElementById("ratingGrid");
+        target.innerHTML = lifeAreas.map(area => `<label class="rating-item">${area}<select data-rating="${escapeHTML(area)}" aria-label="${area} rating"><option value="">—</option>${[1, 2, 3, 4, 5].map(rating => `<option value="${rating}"${Number((reflection.ratings || {})[area]) === rating ? " selected" : ""}>${rating}</option>`).join("")}</select></label>`).join("");
+      }
+      function renderYear() {
+        const year = Number(selectedMonth().slice(0, 4));
+        document.getElementById("yearTitle").textContent = `${year} at a glance`;
+        const all = state.transactions.filter(item => item.date && item.date.slice(0, 4) === String(year));
+        const monthly = Array.from({ length: 12 }, (_, index) => {
+          const month = `${year}-${String(index + 1).padStart(2, "0")}`;
+          const entries = all.filter(item => item.date.slice(0, 7) === month);
+          return { month, income: total(entries, "income"), expenses: total(entries, "expense"), debt: total(entries, "debt"), savings: total(entries, "savings") };
+        });
+        document.getElementById("yearRows").innerHTML = monthly.map(item => `<tr><td>${monthName(item.month, { month: "long" })}</td><td class="amount">${escapeHTML(formatMoney(item.income))}</td><td class="amount">${escapeHTML(formatMoney(item.expenses))}</td><td class="amount">${escapeHTML(formatMoney(item.income - item.expenses - item.debt - item.savings))}</td><td class="amount">${escapeHTML(formatMoney(item.debt))}</td><td class="amount">${escapeHTML(formatMoney(item.savings))}</td></tr>`).join("");
+        const sums = monthly.reduce((acc, item) => { Object.keys(acc).forEach(key => { acc[key] += item[key]; }); return acc; }, { income: 0, expenses: 0, debt: 0, savings: 0 });
+        document.getElementById("yearTotals").innerHTML = `<tr><th>Total</th><th class="amount">${escapeHTML(formatMoney(sums.income))}</th><th class="amount">${escapeHTML(formatMoney(sums.expenses))}</th><th class="amount">${escapeHTML(formatMoney(sums.income - sums.expenses - sums.debt - sums.savings))}</th><th class="amount">${escapeHTML(formatMoney(sums.debt))}</th><th class="amount">${escapeHTML(formatMoney(sums.savings))}</th></tr>`;
+        document.getElementById("yearIncome").textContent = formatMoney(sums.income, true);
+        document.getElementById("yearExpenses").textContent = formatMoney(sums.expenses, true);
+        document.getElementById("yearDebt").textContent = formatMoney(sums.debt, true);
+        document.getElementById("yearSavings").textContent = formatMoney(sums.savings, true);
+      }
+      function setPage(page) {
+        currentPage = page;
+        document.querySelectorAll(".nav-link").forEach(button => button.classList.toggle("active", button.dataset.page === page));
+        document.querySelectorAll(".section-page").forEach(section => section.classList.toggle("active", section.id === `page-${page}`));
+        const titles = { overview: "A softer way to plan", transactions: "Your money, in motion", budget: "A plan that feels like you", goals: "Little steps, big dreams", yearly: "The bigger picture" };
+        document.querySelector(".topbar-title").textContent = titles[page];
+      }
+      function openModal() {
+        const modal = document.getElementById("transactionModal");
+        modal.classList.add("open");
+        document.getElementById("entryDate").value = todayISO;
+        document.getElementById("formError").textContent = "";
+        updateCategories();
+        document.querySelector('#transactionForm [name="description"]').focus();
+      }
+      function closeModal() {
+        document.getElementById("transactionModal").classList.remove("open");
+        document.getElementById("transactionForm").reset();
+      }
+      function updateCategories() {
+        const type = document.getElementById("entryType").value;
+        document.getElementById("entryCategory").innerHTML = categories[type].map(category => `<option value="${escapeHTML(category)}">${escapeHTML(category)}</option>`).join("");
+      }
+      function runCloudAction(action) {
+        return async () => {
+          setCloudError("");
+          try {
+            await action();
+          } catch (error) {
+            console.error("Cloud action failed.", error);
+            setCloudError(error.message || "The cloud action could not be completed.");
+            updateCloudUI();
+          }
+        };
+      }
+      async function signOutCloud() {
+        if (activeCloudBudget && !hasCloudConflict && serializeState(state) !== lastSyncedState) {
+          await syncCloudState();
+        }
+        if (hasCloudConflict || (activeCloudBudget && serializeState(state) !== lastSyncedState)) {
+          throw new Error("Resolve the sync issue before signing out. Your local data is still safe.");
+        }
+        if (cloudClient) {
+          const { error } = await cloudClient.auth.signOut();
+          if (error) throw error;
+        }
+        clearInterval(cloudPollTimer);
+        clearTimeout(cloudSaveTimer);
+        cloudUser = null;
+        activeCloudBudget = null;
+        cloudRevision = 0;
+        lastSyncedState = null;
+        conflictRemoteState = null;
+        conflictRemoteRevision = 0;
+        hasCloudConflict = false;
+        localStorage.removeItem(ACTIVE_BUDGET_KEY);
+        updateCloudUI();
+      }
+
+      monthPicker.value = monthKey(now);
+      currencyPicker.value = state.currency;
+      render();
+      if (cloudConfig) {
+        document.getElementById("supabaseUrl").value = cloudConfig.url;
+        document.getElementById("supabaseAnonKey").value = cloudConfig.anonKey;
+      }
+      initializeCloudClient();
+      document.querySelectorAll(".nav-link").forEach(button => button.addEventListener("click", () => setPage(button.dataset.page)));
+      document.querySelectorAll("[data-goto]").forEach(button => button.addEventListener("click", () => setPage(button.dataset.goto)));
+      document.getElementById("addTransactionButton").addEventListener("click", openModal);
+      document.querySelectorAll("[data-open-modal]").forEach(button => button.addEventListener("click", openModal));
+      document.getElementById("closeModal").addEventListener("click", closeModal);
+      document.getElementById("cancelModal").addEventListener("click", closeModal);
+      document.getElementById("transactionModal").addEventListener("click", event => { if (event.target.id === "transactionModal") closeModal(); });
+      document.addEventListener("keydown", event => { if (event.key === "Escape") { closeModal(); closeCloudModal(); } });
+      document.getElementById("entryType").addEventListener("change", updateCategories);
+      document.getElementById("cloudButton").addEventListener("click", showCloudModal);
+      document.getElementById("closeCloudModal").addEventListener("click", closeCloudModal);
+      document.getElementById("cloudModal").addEventListener("click", event => { if (event.target.id === "cloudModal") closeCloudModal(); });
+      document.getElementById("saveCloudConfig").addEventListener("click", () => {
+        setCloudError("");
+        const url = document.getElementById("supabaseUrl").value.trim().replace(/\/+$/, "");
+        const anonKey = document.getElementById("supabaseAnonKey").value.trim();
+        try {
+          const parsedUrl = new URL(url);
+          if ((parsedUrl.protocol !== "https:" && parsedUrl.hostname !== "localhost" && parsedUrl.hostname !== "127.0.0.1") || !anonKey) {
+            setCloudError("Enter a valid HTTPS project URL and its public anon key.");
+            return;
+          }
+          localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify({ url, anonKey }));
+          cloudConfig = { url, anonKey };
+          initializeCloudClient();
+          showToast("Cloud project connected on this device.");
+        } catch (error) {
+          console.error("Could not save cloud project settings.", error);
+          setCloudError("Check the project URL and try again.");
+        }
+      });
+      document.getElementById("changeCloudProject").addEventListener("click", runCloudAction(async () => {
+        if (!window.confirm("Change the cloud project on this device? Your current local budget will stay here.")) return;
+        await signOutCloud();
+        cloudClient = null;
+        cloudConfig = null;
+        localStorage.removeItem(CLOUD_CONFIG_KEY);
+        document.getElementById("supabaseUrl").value = "";
+        document.getElementById("supabaseAnonKey").value = "";
+        updateCloudUI();
+      }));
+      document.getElementById("signInButton").addEventListener("click", runCloudAction(() => connectAccount("signin")));
+      document.getElementById("signUpButton").addEventListener("click", runCloudAction(() => connectAccount("signup")));
+      document.getElementById("signOutButton").addEventListener("click", runCloudAction(signOutCloud));
+      document.getElementById("signOutActiveButton").addEventListener("click", runCloudAction(signOutCloud));
+      document.getElementById("createSharedBudget").addEventListener("click", runCloudAction(createSharedBudget));
+      document.getElementById("joinSharedBudget").addEventListener("click", runCloudAction(joinSharedBudget));
+      document.getElementById("rotateInviteCode").addEventListener("click", runCloudAction(rotateInviteCode));
+      document.getElementById("copyInviteCode").addEventListener("click", runCloudAction(async () => {
+        if (!activeCloudBudget) return;
+        try {
+          await navigator.clipboard.writeText(activeCloudBudget.inviteCode);
+          showToast("Invite code copied.");
+        } catch (error) {
+          console.error("Could not copy the invite code.", error);
+          window.prompt("Copy this invite code and send it to your collaborator:", activeCloudBudget.inviteCode);
+        }
+      }));
+      document.getElementById("reloadSharedBudget").addEventListener("click", runCloudAction(useSharedVersion));
+      document.getElementById("publishLocalBudget").addEventListener("click", runCloudAction(replaceSharedVersion));
+      monthPicker.addEventListener("change", () => { render(); });
+      currencyPicker.addEventListener("change", () => { state.currency = currencyPicker.value; saveState(); render(); });
+      document.getElementById("typeFilter").addEventListener("change", renderTransactions);
+      document.getElementById("transactionForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const data = new FormData(form);
+        const amount = Number(data.get("amount"));
+        const date = String(data.get("date"));
+        if (!Number.isFinite(amount) || amount <= 0 || !date) {
+          document.getElementById("formError").textContent = "Enter a valid amount and date.";
+          return;
+        }
+        const entry = {
+          id: makeId(), description: String(data.get("description")).trim(), type: String(data.get("type")),
+          category: String(data.get("category")), amount, date
+        };
+        if (!entry.description) {
+          document.getElementById("formError").textContent = "Add a short description for this entry.";
+          return;
+        }
+        state.transactions.push(entry);
+        if (saveState()) {
+          render();
+          closeModal();
+          showToast("Entry saved. Nice work keeping track.");
+        } else {
+          state.transactions.pop();
+        }
+      });
+      document.addEventListener("click", event => {
+        const deleteButton = event.target.closest("[data-delete]");
+        if (!deleteButton) return;
+        const id = deleteButton.dataset.delete;
+        const index = state.transactions.findIndex(item => item.id === id);
+        if (index < 0) return;
+        const [removed] = state.transactions.splice(index, 1);
+        if (saveState()) { render(); showToast("Entry removed."); }
+        else state.transactions.splice(index, 0, removed);
+      });
+      document.addEventListener("change", event => {
+        const budgetInput = event.target.closest("[data-budget]");
+        if (budgetInput) {
+          const index = Number(budgetInput.dataset.budget);
+          const value = Number(budgetInput.value);
+          if (!Number.isFinite(value) || value < 0) { showToast("Budget must be zero or more."); renderBudget(monthTransactions(selectedMonth())); return; }
+          const previous = state.budgets[index].planned;
+          state.budgets[index].planned = value;
+          if (saveState()) { render(); showToast("Budget plan updated."); }
+          else { state.budgets[index].planned = previous; render(); }
+          return;
+        }
+        const goalCheckbox = event.target.closest("[data-goal-done]");
+        if (goalCheckbox) {
+          const goal = state.goals.find(item => item.id === goalCheckbox.dataset.goalDone);
+          if (!goal) return;
+          const previous = goal.done;
+          goal.done = goalCheckbox.checked;
+          if (saveState()) showToast(goal.done ? "Goal marked complete. Well done!" : "Goal reopened.");
+          else { goal.done = previous; renderGoals(); }
+        }
+      });
+      document.getElementById("addGoalButton").addEventListener("click", () => {
+        const name = prompt("What would you like to save or work toward?");
+        if (name === null) return;
+        const cleanName = name.trim();
+        if (!cleanName) { showToast("Give your goal a name first."); return; }
+        const targetAmount = Number(prompt("What's your target amount?", "500"));
+        if (!Number.isFinite(targetAmount) || targetAmount <= 0) { showToast("Enter a target amount greater than zero."); return; }
+        state.goals.push({ id: makeId(), name: cleanName, target: targetAmount, saved: 0, due: "", done: false });
+        if (saveState()) { renderGoals(); showToast("Your new goal is on the list."); }
+        else state.goals.pop();
+      });
+      document.getElementById("reflectionForm").addEventListener("submit", event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const reflection = {};
+        ["mainGoal", "wins", "improvements", "nextGoals"].forEach(name => { reflection[name] = form.elements[name].value; });
+        reflection.ratings = {};
+        document.querySelectorAll("[data-rating]").forEach(select => {
+          if (select.value) reflection.ratings[select.dataset.rating] = Number(select.value);
+        });
+        const previous = state.reflections[reflectionKey()];
+        state.reflections[reflectionKey()] = reflection;
+        if (saveState()) showToast("Reflection saved for this month.");
+        else if (previous) state.reflections[reflectionKey()] = previous;
+        else delete state.reflections[reflectionKey()];
+      });
+    })();
+  </script>
+</body>
+</html>
